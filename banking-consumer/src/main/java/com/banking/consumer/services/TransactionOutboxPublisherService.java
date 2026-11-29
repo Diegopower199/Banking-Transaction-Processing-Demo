@@ -28,44 +28,66 @@ public class TransactionOutboxPublisherService {
     @Value("${app.outbox.batch-size:20}")
     private int batchSize;
 
+    @Value("${app.outbox.max-attempts:5}")
+    private int maxAttempts;
+
     @Scheduled(fixedDelayString = "${app.outbox.publish-delay-ms:5000}")
     public void publishPendingEvents() {
 
-        // Retrieve a limited batch of pending events.
         List<TransactionOutboxEntity> pendingTransactionOutboxEvents = transactionOutboxRepository.findEventsByStatus(
                 OutboxEventStatus.PENDING,
                 PageRequest.of(0, batchSize));
 
-        // Process each pending event.
         for (TransactionOutboxEntity transactionOutboxEvent : pendingTransactionOutboxEvents) {
 
-            try {
-                // Register a new publication attempt.
-                transactionOutboxEvent.setAttempts(transactionOutboxEvent.getAttempts() + 1);
+            // Stop processing events that have reached the retry limit.
+            if (transactionOutboxEvent.getAttempts() >= maxAttempts) {
+                transactionOutboxEvent.setStatus(OutboxEventStatus.FAILED);
                 transactionOutboxRepository.save(transactionOutboxEvent);
+                continue;
+            }
 
-                // Publish the stored JSON payload to Kafka.
+            // Register the publication attempt before sending to Kafka.
+            transactionOutboxEvent.setAttempts(
+                    transactionOutboxEvent.getAttempts() + 1);
+
+            transactionOutboxRepository.save(transactionOutboxEvent);
+
+            try {
+                // Publish the event to Kafka and wait for confirmation.
                 kafkaTemplate.send(
                         transactionOutboxEvent.getTopic(),
                         transactionOutboxEvent.getTransactionId().toString(),
                         transactionOutboxEvent.getPayload()).join();
 
-                // Mark the event as published after Kafka confirms it.
-                transactionOutboxEvent.setStatus(OutboxEventStatus.PUBLISHED);
-                transactionOutboxEvent.setPublishedAt(LocalDateTime.now());
-
-                transactionOutboxRepository.save(transactionOutboxEvent);
-
-                log.info(
-                        "Outbox event published successfully. Event ID: {}",
-                        transactionOutboxEvent.getEventId());
-
             } catch (Exception exception) {
+
+                // Mark the event as FAILED after the final unsuccessful attempt.
+                if (transactionOutboxEvent.getAttempts() >= maxAttempts) {
+                    transactionOutboxEvent.setStatus(OutboxEventStatus.FAILED);
+                    transactionOutboxRepository.save(transactionOutboxEvent);
+                }
+
                 log.error(
-                        "Failed to publish outbox event. Event ID: {}",
+                        "Failed to publish outbox event. Event ID: {}. Attempt: {}/{}",
                         transactionOutboxEvent.getEventId(),
+                        transactionOutboxEvent.getAttempts(),
+                        maxAttempts,
                         exception);
+
+                continue;
             }
+
+            // Mark the event as published after Kafka confirms the send.
+            transactionOutboxEvent.setStatus(OutboxEventStatus.PUBLISHED);
+            transactionOutboxEvent.setPublishedAt(LocalDateTime.now());
+
+            transactionOutboxRepository.save(transactionOutboxEvent);
+
+            log.info(
+                    "Outbox event published successfully. Event ID: {}",
+                    transactionOutboxEvent.getEventId());
         }
     }
+
 }
