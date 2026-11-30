@@ -1,8 +1,12 @@
 
 package com.banking.consumer.services;
 
+import java.math.BigDecimal;
+import java.util.Objects;
 import java.util.Optional;
 
+import org.hibernate.exception.ConstraintViolationException;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.stereotype.Service;
 
@@ -37,9 +41,17 @@ public class TransactionConsumerService {
                 .findByTransactionId(transactionRequest.transactionId());
 
         if (existingTransaction.isPresent()) {
-            log.info(
-                    "Duplicate transaction detected. Transaction ID: {}",
-                    transactionRequest.transactionId());
+
+            if (isSameTransaction(existingTransaction.get(), transactionRequest)) {
+                log.info(
+                        "Duplicate transaction detected. Transaction ID: {}",
+                        transactionRequest.transactionId());
+            } else {
+                log.warn(
+                        "Idempotency conflict detected. Transaction ID: {}",
+                        transactionRequest.transactionId());
+            }
+
             return;
         }
 
@@ -48,7 +60,72 @@ public class TransactionConsumerService {
 
         log.info("Transaction processing result: {}", transactionResult);
 
-        // Save the transaction and its pending outbox event atomically.
-        transactionPersistenceCoordinator.saveTransactionAndOutbox(transactionResult);
+        try {
+            transactionPersistenceCoordinator.saveTransactionAndOutbox(transactionResult);
+
+        } catch (DataIntegrityViolationException exception) {
+
+            if (!isDuplicateTransactionId(exception)) {
+                throw exception;
+            }
+
+            Optional<TransactionEntity> concurrentTransaction = transactionPersistenceService.findByTransactionId(
+                    transactionRequest.transactionId());
+
+            if (concurrentTransaction.isEmpty()) {
+                throw exception;
+            }
+
+            if (isSameTransaction(concurrentTransaction.get(), transactionRequest)) {
+                log.warn(
+                        "Concurrent duplicate transaction detected. Transaction ID: {}",
+                        transactionRequest.transactionId());
+            } else {
+                log.warn(
+                        "Concurrent idempotency conflict detected. Transaction ID: {}",
+                        transactionRequest.transactionId());
+            }
+        }
+    }
+
+    private boolean isSameTransaction(
+            TransactionEntity existingTransaction,
+            TransactionRequest transactionRequest) {
+
+        boolean sameAccount = Objects.equals(
+                existingTransaction.getAccountId(),
+                transactionRequest.accountId());
+
+        boolean sameType = Objects.equals(
+                existingTransaction.getType(),
+                transactionRequest.type());
+
+        BigDecimal existingAmount = existingTransaction.getAmount();
+        BigDecimal requestedAmount = transactionRequest.amount();
+
+        boolean sameAmount = Objects.equals(existingAmount, requestedAmount);
+
+        if (existingAmount != null && requestedAmount != null) {
+            sameAmount = existingAmount.compareTo(requestedAmount) == 0;
+        }
+
+        return sameAccount && sameType && sameAmount;
+    }
+
+    private boolean isDuplicateTransactionId(DataIntegrityViolationException exception) {
+
+        Throwable cause = exception;
+
+        while (cause != null) {
+
+            if (cause instanceof ConstraintViolationException constraintViolation) {
+                return "uq_transactions_transaction_id"
+                        .equals(constraintViolation.getConstraintName());
+            }
+
+            cause = cause.getCause();
+        }
+
+        return false;
     }
 }

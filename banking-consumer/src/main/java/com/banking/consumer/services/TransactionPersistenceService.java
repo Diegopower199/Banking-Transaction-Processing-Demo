@@ -30,14 +30,6 @@ public class TransactionPersistenceService {
 
     public void saveTransaction(TransactionResult transactionResult) {
 
-        // Check whether the transaction already exists.
-        Optional<TransactionEntity> existingTransaction = findByTransactionId(transactionResult.transactionId());
-
-        if (existingTransaction.isPresent()) {
-            log.info("Transaction already exists. Transaction ID: {}", transactionResult.transactionId());
-            return;
-        }
-
         // Map the transaction result to a JPA entity.
         TransactionEntity transactionEntity = new TransactionEntity();
 
@@ -48,8 +40,8 @@ public class TransactionPersistenceService {
         transactionEntity.setStatus(transactionResult.status());
         transactionEntity.setReason(transactionResult.reason());
 
-        // Persist the transaction in MySQL.
-        TransactionEntity savedTransactionEntity = transactionRepository.save(transactionEntity);
+        // Persist the transaction and flush changes to MySQL.
+        TransactionEntity savedTransactionEntity = transactionRepository.saveAndFlush(transactionEntity);
 
         log.info(
                 "Transaction saved successfully. ID: {}, Transaction ID: {}, Status: {}",
@@ -57,4 +49,5 @@ public class TransactionPersistenceService {
                 savedTransactionEntity.getTransactionId(),
                 savedTransactionEntity.getStatus());
     }
+
 }
