@@ -5,6 +5,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.NestedExceptionUtils;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -40,10 +41,18 @@ public class TransactionOutboxPublisherService {
 
         for (TransactionOutboxEntity transactionOutboxEvent : pendingTransactionOutboxEvents) {
 
+            String eventContext = "Event ID: " + transactionOutboxEvent.getEventId()
+                    + ", Transaction ID: " + transactionOutboxEvent.getTransactionId()
+                    + ", Topic: " + transactionOutboxEvent.getTopic();
+
             // Stop processing events that have reached the retry limit.
             if (transactionOutboxEvent.getAttempts() >= maxAttempts) {
                 transactionOutboxEvent.setStatus(OutboxEventStatus.FAILED);
                 transactionOutboxRepository.save(transactionOutboxEvent);
+                log.error(
+                        "Outbox event marked as failed. Retry limit already reached. " + eventContext
+                                + ", Attempts: " + transactionOutboxEvent.getAttempts() + "/" + maxAttempts
+                                + ", Status: " + transactionOutboxEvent.getStatus());
                 continue;
             }
 
@@ -52,6 +61,10 @@ public class TransactionOutboxPublisherService {
                     transactionOutboxEvent.getAttempts() + 1);
 
             transactionOutboxRepository.save(transactionOutboxEvent);
+
+            String attemptContext = eventContext
+                    + ", Attempt: " + transactionOutboxEvent.getAttempts() + "/" + maxAttempts;
+            log.debug("Publishing outbox event to Kafka. " + attemptContext);
 
             try {
                 // Publish the event to Kafka and wait for confirmation.
@@ -62,18 +75,22 @@ public class TransactionOutboxPublisherService {
 
             } catch (Exception exception) {
 
+                String errorType = NestedExceptionUtils.getMostSpecificCause(exception).getClass().getSimpleName();
+
                 // Mark the event as FAILED after the final unsuccessful attempt.
                 if (transactionOutboxEvent.getAttempts() >= maxAttempts) {
                     transactionOutboxEvent.setStatus(OutboxEventStatus.FAILED);
                     transactionOutboxRepository.save(transactionOutboxEvent);
+                    log.error(
+                            "Outbox event publication failed. Retry limit reached. " + attemptContext
+                                    + ", Status: " + transactionOutboxEvent.getStatus()
+                                    + ", Error type: " + errorType);
+                } else {
+                    log.warn(
+                            "Outbox event publication failed. Will retry. " + attemptContext
+                                    + ", Status: " + transactionOutboxEvent.getStatus()
+                                    + ", Error type: " + errorType);
                 }
-
-                log.error(
-                        "Failed to publish outbox event. Event ID: {}. Attempt: {}/{}",
-                        transactionOutboxEvent.getEventId(),
-                        transactionOutboxEvent.getAttempts(),
-                        maxAttempts,
-                        exception);
 
                 continue;
             }
@@ -85,8 +102,8 @@ public class TransactionOutboxPublisherService {
             transactionOutboxRepository.save(transactionOutboxEvent);
 
             log.info(
-                    "Outbox event published successfully. Event ID: {}",
-                    transactionOutboxEvent.getEventId());
+                    "Outbox event published to Kafka. " + attemptContext
+                            + ", Status: " + transactionOutboxEvent.getStatus());
         }
     }
 

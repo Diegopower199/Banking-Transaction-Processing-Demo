@@ -19,24 +19,19 @@ public class TransactionProcessingService {
 
         // Validate account ID.
         if (transactionRequest.accountId() == null || transactionRequest.accountId() <= 0) {
-            log.warn("Transaction rejected: Invalid account ID. Transaction: {}", transactionRequest);
             return createResult(transactionRequest, TransactionStatus.REJECTED, "Invalid account ID");
         }
 
         // Validate transaction amount.
         if (transactionRequest.amount() == null ||
                 transactionRequest.amount().compareTo(BigDecimal.ZERO) <= 0) {
-            log.warn("Transaction rejected: Invalid amount. Transaction: {}", transactionRequest);
             return createResult(transactionRequest, TransactionStatus.REJECTED, "Invalid amount");
         }
 
         // Validate transaction type.
         if (!TransactionType.TRANSFER.name().equals(transactionRequest.type())) {
-            log.warn("Transaction rejected: Invalid transaction type. Transaction: {}", transactionRequest);
             return createResult(transactionRequest, TransactionStatus.REJECTED, "Invalid transaction type");
         }
-
-        log.info("Transaction approved: {}", transactionRequest);
 
         return createResult(transactionRequest, TransactionStatus.APPROVED, null);
     }
@@ -45,6 +40,11 @@ public class TransactionProcessingService {
             TransactionRequest transactionRequest,
             TransactionStatus transactionStatus,
             String reason) {
+
+        log.info(
+                "Transaction validation completed. Transaction ID: " + transactionRequest.transactionId()
+                        + ", Status: " + transactionStatus
+                        + ", Reason: " + reason);
 
         return new TransactionResult(
                 transactionRequest.transactionId(),

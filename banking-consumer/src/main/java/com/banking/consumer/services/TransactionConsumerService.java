@@ -34,7 +34,7 @@ public class TransactionConsumerService {
         // Convert JSON to TransactionRequest.
         TransactionRequest transactionRequest = jsonMapper.readValue(message, TransactionRequest.class);
 
-        log.info("Transaction received from Kafka: {}", transactionRequest);
+        log.info("Transaction received from Kafka. Transaction ID: " + transactionRequest.transactionId());
 
         // Check whether the transaction already exists.
         Optional<TransactionEntity> existingTransaction = transactionPersistenceService
@@ -43,13 +43,9 @@ public class TransactionConsumerService {
         if (existingTransaction.isPresent()) {
 
             if (isSameTransaction(existingTransaction.get(), transactionRequest)) {
-                log.info(
-                        "Duplicate transaction detected. Transaction ID: {}",
-                        transactionRequest.transactionId());
+                log.warn("Duplicate transaction ID detected. Transaction ID: " + transactionRequest.transactionId());
             } else {
-                log.warn(
-                        "Idempotency conflict detected. Transaction ID: {}",
-                        transactionRequest.transactionId());
+                log.warn("Idempotency conflict detected. Transaction ID: " + transactionRequest.transactionId());
             }
 
             return;
@@ -58,10 +54,11 @@ public class TransactionConsumerService {
         // Process the transaction.
         TransactionResult transactionResult = transactionProcessingService.processTransaction(transactionRequest);
 
-        log.info("Transaction processing result: {}", transactionResult);
-
         try {
             transactionPersistenceCoordinator.saveTransactionAndOutbox(transactionResult);
+            log.info(
+                    "Transaction and outbox event committed to MySQL. Transaction ID: "
+                            + transactionResult.transactionId());
 
         } catch (DataIntegrityViolationException exception) {
 
@@ -78,12 +75,12 @@ public class TransactionConsumerService {
 
             if (isSameTransaction(concurrentTransaction.get(), transactionRequest)) {
                 log.warn(
-                        "Concurrent duplicate transaction detected. Transaction ID: {}",
-                        transactionRequest.transactionId());
+                        "Concurrent duplicate transaction ID detected. Transaction ID: "
+                                + transactionRequest.transactionId());
             } else {
                 log.warn(
-                        "Concurrent idempotency conflict detected. Transaction ID: {}",
-                        transactionRequest.transactionId());
+                        "Concurrent idempotency conflict detected. Transaction ID: "
+                                + transactionRequest.transactionId());
             }
         }
     }

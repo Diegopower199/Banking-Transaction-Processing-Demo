@@ -23,8 +23,8 @@ public class TransactionPersistenceCoordinator {
 
         transactionOutboxPersistenceService.createPendingEvent(transactionResult);
 
-        log.info(
-                "Transaction and outbox event saved. Transaction ID: {}",
-                transactionResult.transactionId());
+        log.debug(
+                "Transaction and outbox event ready for commit. Transaction ID: "
+                        + transactionResult.transactionId());
     }
 }

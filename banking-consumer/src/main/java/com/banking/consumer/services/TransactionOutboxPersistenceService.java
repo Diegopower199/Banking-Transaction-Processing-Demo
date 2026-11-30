@@ -36,9 +36,8 @@ public class TransactionOutboxPersistenceService {
         TransactionOutboxEntity savedTransactionOutboxEvent = transactionOutboxRepository.save(transactionOutboxEvent);
 
         log.info(
-                "Outbox event created. Event ID: {}, Transaction ID: {}, Status: {}",
-                savedTransactionOutboxEvent.getEventId(),
-                savedTransactionOutboxEvent.getTransactionId(),
-                savedTransactionOutboxEvent.getStatus());
+                "Outbox event created. Event ID: " + savedTransactionOutboxEvent.getEventId()
+                        + ", Transaction ID: " + savedTransactionOutboxEvent.getTransactionId()
+                        + ", Status: " + savedTransactionOutboxEvent.getStatus());
     }
 }

@@ -43,13 +43,16 @@ public class TransactionProducerService {
                 .whenComplete((result, exception) -> {
 
                     if (exception != null) {
-                        log.error("Error sending transaction to Kafka", exception);
+                        log.error(
+                                "Failed to publish transaction. Transaction ID: " + request.transactionId()
+                                        + ", Topic: " + transactionRequestsTopic,
+                                exception);
                     } else {
                         log.info(
-                                "Transaction sent successfully. Topic: {}, Partition: {}, Offset: {}",
-                                result.getRecordMetadata().topic(),
-                                result.getRecordMetadata().partition(),
-                                result.getRecordMetadata().offset());
+                                "Transaction published successfully. Transaction ID: " + request.transactionId()
+                                        + ", Topic: " + result.getRecordMetadata().topic()
+                                        + ", Partition: " + result.getRecordMetadata().partition()
+                                        + ", Offset: " + result.getRecordMetadata().offset());
                     }
                 });
     }

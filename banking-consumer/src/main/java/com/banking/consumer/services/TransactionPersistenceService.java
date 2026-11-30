@@ -43,11 +43,10 @@ public class TransactionPersistenceService {
         // Persist the transaction and flush changes to MySQL.
         TransactionEntity savedTransactionEntity = transactionRepository.saveAndFlush(transactionEntity);
 
-        log.info(
-                "Transaction saved successfully. ID: {}, Transaction ID: {}, Status: {}",
-                savedTransactionEntity.getId(),
-                savedTransactionEntity.getTransactionId(),
-                savedTransactionEntity.getStatus());
+        log.debug(
+                "Transaction flushed to MySQL. Transaction ID: " + savedTransactionEntity.getTransactionId()
+                        + ", MySQL ID: " + savedTransactionEntity.getId()
+                        + ", Status: " + savedTransactionEntity.getStatus());
     }
 
 }
