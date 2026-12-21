@@ -6,6 +6,7 @@ import java.util.Objects;
 import java.util.Optional;
 
 import org.hibernate.exception.ConstraintViolationException;
+import org.springframework.context.annotation.Profile;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.stereotype.Service;
@@ -20,6 +21,7 @@ import tools.jackson.databind.json.JsonMapper;
 
 @Slf4j
 @Service
+@Profile("!batch")
 @RequiredArgsConstructor
 public class TransactionConsumerService {
 
