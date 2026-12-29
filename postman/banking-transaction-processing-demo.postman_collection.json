@@ -1,0 +1,385 @@
+{
+  "info": {
+    "_postman_id": "200cd576-5be3-4dcb-941a-52e7330a4813",
+    "name": "Banking Transaction Processing Demo",
+    "description": "Pruebas funcionales organizadas por responsabilidad.\n\nPreparación:\n- Arrancar Kafka, MySQL, banking-consumer y banking-producer con su perfil habitual.\n- baseURL = http://localhost:8080\n- transactionCounter = 0 para una base limpia. Si ya hay IDs del formato transaction-000001, ajustar el contador al valor más alto utilizado antes de enviar nuevas peticiones.\n- transactionId se genera automáticamente para cada transacción nueva.\n\nIdempotency:\nEjecutar sus tres peticiones en orden: Original Transaction, Duplicate Transaction, Idempotency Conflict. Esperar a que la transacción original esté persistida y su resultado publicado. No enviar otras transacciones entre estas tres peticiones. Las dos últimas reutilizan transactionId y no incrementan el contador.\n\nVerificación:\nHTTP 202 confirma la publicación de la solicitud, no el resultado de negocio asíncrono. Verificar los resultados mediante Kafka, logs y MySQL. Las cuatro validaciones generan operaciones REJECTED. En una ejecución completa hay seis solicitudes nuevas con identificador distinto y dos solicitudes reutilizadas, por tanto se esperan seis transacciones y seis eventos Outbox nuevos.\n\nLas pruebas de reintentos del Transactional Outbox y de Spring Batch se realizan por separado. Spring Batch no dispone de un endpoint REST.\n",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "24090192",
+    "_collection_link": "https://go.postman.co/collection/24090192-200cd576-5be3-4dcb-941a-52e7330a4813?source=collection_link"
+  },
+  "item": [
+    {
+      "name": "Transactions",
+      "item": [
+        {
+          "name": "Approved Transaction",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"transactionId\": \"{{transactionId}}\",\n    \"accountId\": 1,\n    \"amount\": 100.00,\n    \"type\": \"TRANSFER\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseURL}}/api/transactions",
+              "host": [
+                "{{baseURL}}"
+              ],
+              "path": [
+                "api",
+                "transactions"
+              ]
+            },
+            "description": "Envía una transferencia válida. Resultado esperado en transaction-results: APPROVED, reason null. Debe existir una fila en transactions y un evento Outbox en estado PUBLISHED (después del Scheduler)."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Validations",
+      "item": [
+        {
+          "name": "Invalid Account ID",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"transactionId\": \"{{transactionId}}\",\n    \"accountId\": 0,\n    \"amount\": 100.00,\n    \"type\": \"TRANSFER\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseURL}}/api/transactions",
+              "host": [
+                "{{baseURL}}"
+              ],
+              "path": [
+                "api",
+                "transactions"
+              ]
+            },
+            "description": "Cuenta 0. Resultado esperado: REJECTED, reason Invalid account ID."
+          },
+          "response": []
+        },
+        {
+          "name": "Negative Amount",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"transactionId\": \"{{transactionId}}\",\n    \"accountId\": 1,\n    \"amount\": -100.00,\n    \"type\": \"TRANSFER\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseURL}}/api/transactions",
+              "host": [
+                "{{baseURL}}"
+              ],
+              "path": [
+                "api",
+                "transactions"
+              ]
+            },
+            "description": "Importe negativo. Resultado esperado: REJECTED, reason Invalid amount."
+          },
+          "response": []
+        },
+        {
+          "name": "Zero Amount",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"transactionId\": \"{{transactionId}}\",\n    \"accountId\": 1,\n    \"amount\": 0.00,\n    \"type\": \"TRANSFER\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseURL}}/api/transactions",
+              "host": [
+                "{{baseURL}}"
+              ],
+              "path": [
+                "api",
+                "transactions"
+              ]
+            },
+            "description": "Importe cero. Resultado esperado: REJECTED, reason Invalid amount."
+          },
+          "response": []
+        },
+        {
+          "name": "Invalid Transaction Type",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"transactionId\": \"{{transactionId}}\",\n    \"accountId\": 1,\n    \"amount\": 100.00,\n    \"type\": \"PAYMENT\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseURL}}/api/transactions",
+              "host": [
+                "{{baseURL}}"
+              ],
+              "path": [
+                "api",
+                "transactions"
+              ]
+            },
+            "description": "Tipo distinto de TRANSFER. Resultado esperado: REJECTED, reason Invalid transaction type."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Idempotency",
+      "item": [
+        {
+          "name": "Original Transaction",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Reuse the original ID only after Kafka acknowledges its publication.",
+                  "if (pm.response.code === 202 && pm.response.text().trim() === \"Transaction published to Kafka\") {",
+                  "    pm.collectionVariables.set(\"idempotencyTransactionId\", pm.variables.get(\"transactionId\"));",
+                  "} else {",
+                  "    pm.collectionVariables.set(\"idempotencyTransactionId\", \"\");",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"transactionId\": \"{{transactionId}}\",\n    \"accountId\": 1,\n    \"amount\": 100.00,\n    \"type\": \"TRANSFER\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseURL}}/api/transactions",
+              "host": [
+                "{{baseURL}}"
+              ],
+              "path": [
+                "api",
+                "transactions"
+              ]
+            },
+            "description": "Ejecutar primero dentro de Idempotency. Esperar APPROVED y PUBLISHED antes de enviar las siguientes peticiones. El script guarda el ID generado en transactionId."
+          },
+          "response": []
+        },
+        {
+          "name": "Duplicate Transaction",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"transactionId\": \"{{transactionId}}\",\n    \"accountId\": 1,\n    \"amount\": 100.00,\n    \"type\": \"TRANSFER\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseURL}}/api/transactions",
+              "host": [
+                "{{baseURL}}"
+              ],
+              "path": [
+                "api",
+                "transactions"
+              ]
+            },
+            "description": "Ejecutar inmediatamente después de Original Transaction. Reutiliza el ID y todos los datos. Esperado: Duplicate transaction ID detected. No se crea otra transacción, evento Outbox ni resultado Kafka."
+          },
+          "response": []
+        },
+        {
+          "name": "Idempotency Conflict",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"transactionId\": \"{{transactionId}}\",\n    \"accountId\": 1,\n    \"amount\": 200.00,\n    \"type\": \"TRANSFER\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseURL}}/api/transactions",
+              "host": [
+                "{{baseURL}}"
+              ],
+              "path": [
+                "api",
+                "transactions"
+              ]
+            },
+            "description": "Reutilizar el ID de Original Transaction, con importe 200.00. Esperado: Idempotency conflict detected. La transacción original permanece intacta. No se crea evento Outbox ni resultado adicional."
+          },
+          "response": []
+        }
+      ]
+    }
+  ],
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "exec": [
+          "const requestName = pm.info.requestName;",
+          "const reuseTransactionId =",
+          "    requestName === \"Duplicate Transaction\" ||",
+          "    requestName === \"Idempotency Conflict\";",
+          "",
+          "if (reuseTransactionId) {",
+          "    const idempotencyTransactionId = pm.collectionVariables.get(\"idempotencyTransactionId\");",
+          "",
+          "    if (!idempotencyTransactionId) {",
+          "        console.warn(\"Run Original Transaction successfully before this request.\");",
+          "        pm.execution.skipRequest();",
+          "    } else {",
+          "        pm.variables.set(\"transactionId\", idempotencyTransactionId);",
+          "    }",
+          "} else {",
+          "    if (requestName === \"Original Transaction\") {",
+          "        pm.collectionVariables.set(\"idempotencyTransactionId\", \"\");",
+          "    }",
+          "",
+          "    const transactionCounter = Number(pm.collectionVariables.get(\"transactionCounter\") || \"0\") + 1;",
+          "    const transactionId = \"transaction-\" + String(transactionCounter).padStart(6, \"0\");",
+          "",
+          "    pm.collectionVariables.set(\"transactionCounter\", String(transactionCounter));",
+          "    pm.collectionVariables.set(\"transactionId\", transactionId);",
+          "    pm.variables.set(\"transactionId\", transactionId);",
+          "}"
+        ],
+        "type": "text/javascript"
+      }
+    },
+    {
+      "listen": "test",
+      "script": {
+        "exec": [
+          "// HTTP 202 confirms that the request was published to Kafka.",
+          "pm.test(\"HTTP 202 Accepted\", function () {",
+          "    pm.response.to.have.status(202);",
+          "});",
+          "",
+          "pm.test(\"Transaction published to Kafka\", function () {",
+          "    pm.expect(pm.response.text().trim()).to.eql(\"Transaction published to Kafka\");",
+          "});"
+        ],
+        "type": "text/javascript"
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseURL",
+      "value": "http://localhost:8080"
+    },
+    {
+      "key": "transactionId",
+      "value": ""
+    },
+    {
+      "key": "transactionCounter",
+      "value": "0"
+    },
+    {
+      "key": "idempotencyTransactionId",
+      "value": ""
+    }
+  ]
+}

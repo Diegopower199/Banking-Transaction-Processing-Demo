@@ -8,7 +8,7 @@ A personal learning project designed to explore how Apache Kafka works and how i
 
 The transaction processing demo covers asynchronous communication between applications, idempotency, the Transactional Outbox pattern, and report generation with Spring Batch.
 
-This project provides a practical foundation for the future development of a card authorization and payment processing simulator.
+This project was developed to build a technical foundation for a backend learning project focused on simulating a card payment processing ecosystem, with the aim of gaining a better understanding of the payments domain.
 
 ## Technologies Used
 
@@ -57,6 +57,8 @@ The following scenarios demonstrate how the project works.
 | Duplicate transaction | Request ignored                                      |
 | Idempotency conflict  | Request ignored, preserving the original transaction |
 | Spring Batch run      | Daily CSV reports generated                          |
+
+[Download Postman collection](postman/banking-transaction-processing-demo.postman_collection.json)
 
 ## Technical Documentation
 

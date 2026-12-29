@@ -8,7 +8,7 @@ Proyecto personal de formación desarrollado con el objetivo de comprender el fu
 
 Mediante una demostración de procesamiento de transacciones, se exploran la comunicación asíncrona entre aplicaciones, la idempotencia, el patrón Transactional Outbox y la generación de informes mediante Spring Batch.
 
-Este proyecto constituye una base práctica para el desarrollo posterior de un simulador de autorización de tarjetas y procesamiento de medios de pago.
+Este proyecto se desarrolló para adquirir una base técnica aplicable a un proyecto formativo de backend centrado en la simulación de un ecosistema de procesamiento de pagos con tarjeta, con el objetivo de conocer mejor el dominio de los medios de pago.
 
 ## Tecnologías utilizadas
 
@@ -57,6 +57,8 @@ El funcionamiento del proyecto se demuestra mediante los siguientes casos:
 | Transacción duplicada     | Solicitud ignorada                                       |
 | Conflicto de idempotencia | Solicitud ignorada sin modificar la transacción original |
 | Ejecución de Spring Batch | Generación de informes diarios en CSV                    |
+
+[Descargar colección de Postman](postman/banking-transaction-processing-demo.postman_collection.json)
 
 ## Documentación técnica
 
