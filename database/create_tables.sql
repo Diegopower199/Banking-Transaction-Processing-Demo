@@ -1,7 +1,4 @@
--- Banking Transaction Processing Demo
--- Create the database and initialize the application and Spring Batch tables.
--- Run as a database administrator on a new database or after drop_tables.sql.
--- Existing tables are not replaced. Application credentials are configured separately.
+-- Initialize the database and create the application and Spring Batch tables.
 
 CREATE DATABASE IF NOT EXISTS `banking_transactions`
     DEFAULT CHARACTER SET utf8mb4
@@ -9,10 +6,7 @@ CREATE DATABASE IF NOT EXISTS `banking_transactions`
 
 USE `banking_transactions`;
 
--- =========================================================
 -- Transactions
--- =========================================================
-
 CREATE TABLE `transactions` (
     `id` BIGINT NOT NULL AUTO_INCREMENT,
     `transaction_id` VARCHAR(36) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
@@ -26,10 +20,7 @@ CREATE TABLE `transactions` (
     UNIQUE KEY `uq_transactions_transaction_id` (`transaction_id`)
 ) ENGINE=InnoDB AUTO_INCREMENT=1 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- =========================================================
 -- Transactional Outbox
--- =========================================================
-
 CREATE TABLE `transaction_outbox` (
     `id` BIGINT NOT NULL AUTO_INCREMENT,
     `event_id` VARCHAR(36) COLLATE utf8mb4_unicode_ci NOT NULL,
@@ -46,10 +37,7 @@ CREATE TABLE `transaction_outbox` (
     KEY `idx_transaction_outbox_status_created` (`status`, `created_at`)
 ) ENGINE=InnoDB AUTO_INCREMENT=1 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- =========================================================
--- Spring Batch: job and step metadata
--- =========================================================
-
+-- Spring Batch metadata
 CREATE TABLE `batch_job_instance` (
     `JOB_INSTANCE_ID` BIGINT NOT NULL,
     `VERSION` BIGINT DEFAULT NULL,
@@ -131,10 +119,7 @@ CREATE TABLE `batch_step_execution_context` (
         REFERENCES `batch_step_execution` (`STEP_EXECUTION_ID`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- =========================================================
--- Spring Batch: sequence tables and initial values
--- =========================================================
-
+-- Spring Batch sequences and initial values
 CREATE TABLE `batch_job_instance_seq` (
     `ID` BIGINT NOT NULL,
     `UNIQUE_KEY` CHAR(1) COLLATE utf8mb4_unicode_ci NOT NULL,

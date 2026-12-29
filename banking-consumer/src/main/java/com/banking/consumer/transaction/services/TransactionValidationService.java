@@ -20,7 +20,6 @@ public class TransactionValidationService {
 
     public TransactionResult validateTransaction(TransactionRequest transactionRequest) {
 
-        // Validate account ID.
         if (transactionRequest.accountId() == null || transactionRequest.accountId() <= 0) {
             return createResult(
                     transactionRequest,
@@ -28,7 +27,6 @@ public class TransactionValidationService {
                     "Invalid account ID");
         }
 
-        // Validate transaction amount.
         if (transactionRequest.amount() == null ||
                 transactionRequest.amount().compareTo(BigDecimal.ZERO) <= 0) {
             return createResult(
@@ -37,7 +35,6 @@ public class TransactionValidationService {
                     "Invalid amount");
         }
 
-        // Validate transaction type.
         if (!TransactionType.TRANSFER.name().equals(transactionRequest.type())) {
             return createResult(
                     transactionRequest,

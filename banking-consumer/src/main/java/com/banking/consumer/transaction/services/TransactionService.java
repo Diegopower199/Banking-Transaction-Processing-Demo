@@ -10,6 +10,10 @@ import com.banking.consumer.transaction.dtos.TransactionResult;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
+/**
+ * Coordinates idempotency checks, validation, and persistence of transaction
+ * results and their outbox events.
+ */
 @Slf4j
 @Service
 @Profile("!batch")
@@ -22,17 +26,13 @@ public class TransactionService {
 
     public void handleTransaction(TransactionRequest transactionRequest) {
 
-        // Check whether the transaction already exists.
         if (transactionIdempotencyService.checkExistingTransaction(transactionRequest)) {
             return;
         }
 
-        // Validate the transaction.
         TransactionResult transactionResult = transactionValidationService.validateTransaction(transactionRequest);
 
         try {
-
-            // Persist the transaction and its outbox event.
             transactionPersistenceCoordinator.saveTransactionAndOutbox(transactionResult);
 
             log.debug(
@@ -40,8 +40,6 @@ public class TransactionService {
                             + transactionResult.transactionId());
 
         } catch (DataIntegrityViolationException exception) {
-
-            // Handle concurrent duplicate transactions.
             transactionIdempotencyService.handleConcurrentDuplicate(
                     transactionRequest, exception);
         }

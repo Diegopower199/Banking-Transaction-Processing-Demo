@@ -23,6 +23,12 @@ import com.banking.consumer.utils.enums.LogColor;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
+/**
+ * Publishes batches of pending outbox events on a fixed-delay schedule.
+ * Failed sends are retried on later runs up to the configured attempt limit.
+ * A retry can publish an event again if Kafka accepted it and the published
+ * status was never saved.
+ */
 @Slf4j
 @Service
 @Profile("!batch")
@@ -53,7 +59,6 @@ public class TransactionOutboxPublisherService {
                     + ", Transaction ID: " + transactionOutboxEvent.getTransactionId()
                     + ", Topic: " + transactionOutboxEvent.getTopic();
 
-            // Stop processing events that have reached the retry limit.
             if (transactionOutboxEvent.getAttempts() >= maxAttempts) {
                 transactionOutboxEvent.setStatus(OutboxEventStatus.FAILED);
                 transactionOutboxRepository.save(transactionOutboxEvent);
@@ -66,7 +71,6 @@ public class TransactionOutboxPublisherService {
                 continue;
             }
 
-            // Register the publication attempt before sending to Kafka.
             transactionOutboxEvent.setAttempts(
                     transactionOutboxEvent.getAttempts() + 1);
 
@@ -80,7 +84,6 @@ public class TransactionOutboxPublisherService {
             SendResult<String, String> sendResult;
 
             try {
-                // Publish the event to Kafka and wait for confirmation.
                 sendResult = transactionResultKafkaProducer.sendTransactionResult(
                         transactionOutboxEvent.getTopic(),
                         transactionOutboxEvent.getTransactionId(),
@@ -91,7 +94,6 @@ public class TransactionOutboxPublisherService {
                 String errorType = NestedExceptionUtils.getMostSpecificCause(exception)
                         .getClass().getSimpleName();
 
-                // Mark the event as FAILED after the final unsuccessful attempt.
                 if (transactionOutboxEvent.getAttempts() >= maxAttempts) {
 
                     transactionOutboxEvent.setStatus(OutboxEventStatus.FAILED);
@@ -113,7 +115,6 @@ public class TransactionOutboxPublisherService {
                 continue;
             }
 
-            // Mark the event as published after Kafka confirms the send.
             transactionOutboxEvent.setStatus(OutboxEventStatus.PUBLISHED);
             transactionOutboxEvent.setPublishedAt(LocalDateTime.now());
 

@@ -13,9 +13,6 @@ import com.banking.producer.transaction.dtos.TransactionRequest;
 
 import lombok.RequiredArgsConstructor;
 
-/**
- * REST controller responsible for receiving banking transaction requests.
- */
 @RestController
 @RequestMapping("/api/transactions")
 @RequiredArgsConstructor
@@ -24,10 +21,8 @@ public class TransactionController {
     private final TransactionRequestKafkaProducer transactionRequestKafkaProducer;
 
     /**
-     * Receives a banking transaction and publishes it to Kafka.
-     *
-     * @param request Transaction data received from the client.
-     * @return Asynchronous HTTP response after Kafka acknowledges the message.
+     * HTTP 202 Accepted confirms publication to Kafka. Transaction approval is
+     * determined asynchronously.
      */
     @PostMapping
     public CompletableFuture<ResponseEntity<String>> createTransaction(

@@ -16,7 +16,7 @@ import lombok.extern.slf4j.Slf4j;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * Responsible for publishing transaction requests to Kafka.
+ * Publishes transaction requests to Kafka for asynchronous processing.
  */
 @Slf4j
 @Service
@@ -30,10 +30,8 @@ public class TransactionRequestKafkaProducer {
     private final JsonMapper jsonMapper;
 
     /**
-     * Publishes a transaction request to the Kafka topic.
-     *
-     * @param request Transaction data to publish.
-     * @return Future containing the Kafka send result.
+     * Uses {@code accountId} as the Kafka key to route events for the same account
+     * to the same partition, where Kafka preserves their order.
      */
     public CompletableFuture<SendResult<String, String>> sendTransaction(
             TransactionRequest request) {

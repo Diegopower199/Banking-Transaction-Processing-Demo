@@ -28,6 +28,9 @@ import com.banking.consumer.utils.enums.LogColor;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
+/**
+ * Launches daily transaction report jobs at startup in batch mode.
+ */
 @Slf4j
 @Component
 @Profile("batch")
@@ -46,6 +49,7 @@ public class TransactionReportRunner implements ApplicationRunner {
     @Override
     public void run(ApplicationArguments args) throws Exception {
 
+        // Report on full calendar days in Europe/Madrid, ending yesterday.
         LocalDate currentDate = LocalDate.now(ZoneId.of("Europe/Madrid"));
 
         LocalDate startDate = currentDate.minusDays(reportLookbackDays);
@@ -93,6 +97,8 @@ public class TransactionReportRunner implements ApplicationRunner {
 
                 } else {
 
+                    // A unique recoveryId creates a new job instance for the same period
+                    // so the missing CSV can be regenerated after the original job completed.
                     JobParameters recoveryParameters = new JobParametersBuilder(jobParameters)
                             .addString("recoveryId", UUID.randomUUID().toString())
                             .toJobParameters();
@@ -108,7 +114,6 @@ public class TransactionReportRunner implements ApplicationRunner {
                 }
 
             } else {
-
                 logReportExecution(
                         reportDate,
                         "Previous execution incomplete",
@@ -117,9 +122,6 @@ public class TransactionReportRunner implements ApplicationRunner {
         }
     }
 
-    /**
-     * Displays the result of a transaction report execution.
-     */
     private void logReportExecution(
             LocalDate reportDate,
             String message,

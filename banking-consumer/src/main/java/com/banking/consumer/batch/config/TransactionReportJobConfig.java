@@ -31,8 +31,7 @@ public class TransactionReportJobConfig {
     private static final int PAGE_SIZE = 10;
 
     /**
-     * Configures the Job responsible for exporting transactions to a daily CSV
-     * report.
+     * Defines the job that exports one reporting period to CSV.
      */
     @Bean
     public Job exportTransactionsJob(
@@ -45,8 +44,7 @@ public class TransactionReportJobConfig {
     }
 
     /**
-     * Configures the Step that reads transactions and writes them to a CSV file
-     * using chunk-oriented processing.
+     * Connects the reader and writer in a chunk-oriented step.
      */
     @Bean
     public Step exportTransactionsStep(
@@ -64,7 +62,8 @@ public class TransactionReportJobConfig {
     }
 
     /**
-     * Configures a JPA reader to retrieve transactions within the reporting period.
+     * Pages through transactions in ID order, including the period start and
+     * excluding its end.
      */
     @Bean
     @StepScope
@@ -90,7 +89,7 @@ public class TransactionReportJobConfig {
     }
 
     /**
-     * Configures a CSV writer for the specified reporting date.
+     * Writes a dated CSV with column headers.
      */
     @Bean
     @StepScope

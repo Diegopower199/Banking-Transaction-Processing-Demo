@@ -13,6 +13,10 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import tools.jackson.databind.json.JsonMapper;
 
+/**
+ * Stores transaction results as pending outbox events for later publication to
+ * Kafka.
+ */
 @Slf4j
 @Service
 @RequiredArgsConstructor

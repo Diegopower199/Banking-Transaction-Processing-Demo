@@ -17,6 +17,10 @@ public class TransactionPersistenceCoordinator {
     private final TransactionPersistenceService transactionPersistenceService;
     private final TransactionOutboxPersistenceService transactionOutboxPersistenceService;
 
+    /**
+     * Commits the transaction result and its outbox event atomically so every
+     * committed result has a durable event for later publication.
+     */
     @Transactional
     public void saveTransactionAndOutbox(TransactionResult transactionResult) {
 

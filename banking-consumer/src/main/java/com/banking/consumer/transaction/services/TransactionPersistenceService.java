@@ -29,7 +29,6 @@ public class TransactionPersistenceService {
 
     public void saveTransaction(TransactionResult transactionResult) {
 
-        // Map the transaction result to a JPA entity.
         TransactionEntity transactionEntity = new TransactionEntity();
 
         transactionEntity.setTransactionId(transactionResult.transactionId());
@@ -39,7 +38,8 @@ public class TransactionPersistenceService {
         transactionEntity.setStatus(transactionResult.status());
         transactionEntity.setReason(transactionResult.reason());
 
-        // Persist the transaction and flush changes to MySQL.
+        // Flush here to detect duplicate transaction IDs before creating the outbox
+        // event.
         TransactionEntity savedTransactionEntity = transactionRepository.saveAndFlush(transactionEntity);
 
         log.debug(

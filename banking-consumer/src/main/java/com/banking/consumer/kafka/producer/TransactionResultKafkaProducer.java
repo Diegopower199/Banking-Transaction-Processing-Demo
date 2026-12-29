@@ -17,12 +17,8 @@ public class TransactionResultKafkaProducer {
     private final KafkaTemplate<String, String> kafkaTemplate;
 
     /**
-     * Publishes the stored transaction result to Kafka.
-     *
-     * @param topic Kafka topic.
-     * @param transactionId Transaction identifier used as the message key.
-     * @param payload Stored JSON payload.
-     * @return Future containing the Kafka send result.
+     * Publishes the stored JSON payload of a Transactional Outbox event to Kafka,
+     * using the transaction ID as the message key.
      */
     public CompletableFuture<SendResult<String, String>> sendTransactionResult(
             String topic, String transactionId, String payload) {

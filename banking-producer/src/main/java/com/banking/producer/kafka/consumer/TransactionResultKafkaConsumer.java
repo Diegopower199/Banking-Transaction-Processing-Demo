@@ -13,6 +13,9 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import tools.jackson.databind.json.JsonMapper;
 
+/**
+ * Consumes transaction results from Kafka and logs their final status.
+ */
 @Slf4j
 @Component
 @RequiredArgsConstructor
@@ -29,7 +32,6 @@ public class TransactionResultKafkaConsumer {
     @KafkaListener(topics = "${app.kafka.topics.transaction-results}")
     public void consumeTransactionResult(ConsumerRecord<String, String> record) {
 
-        // Convert the JSON message into a transaction result.
         TransactionResult transactionResult = jsonMapper.readValue(record.value(), TransactionResult.class);
 
         String status = transactionResult.status();

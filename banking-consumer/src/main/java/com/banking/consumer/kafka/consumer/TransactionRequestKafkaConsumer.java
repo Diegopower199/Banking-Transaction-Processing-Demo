@@ -16,6 +16,10 @@ import com.banking.consumer.utils.enums.LogColor;
 import lombok.RequiredArgsConstructor;
 import tools.jackson.databind.json.JsonMapper;
 
+/**
+ * Receives transaction requests from Kafka and delegates processing to
+ * {@link TransactionService}.
+ */
 @Component
 @Profile("!batch")
 @RequiredArgsConstructor
@@ -32,7 +36,6 @@ public class TransactionRequestKafkaConsumer {
     @KafkaListener(topics = "${app.kafka.topics.transaction-requests}")
     public void consumeTransaction(ConsumerRecord<String, String> record) {
 
-        // Convert JSON to TransactionRequest.
         TransactionRequest transactionRequest = jsonMapper.readValue(
                 record.value(), TransactionRequest.class);
 

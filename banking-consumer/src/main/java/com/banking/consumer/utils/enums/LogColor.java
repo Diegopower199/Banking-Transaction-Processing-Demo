@@ -19,11 +19,7 @@ public enum LogColor {
     }
 
     /**
-     * Applies the selected ANSI color to a message
-     * and restores the original color afterward.
-     *
-     * @param message Message to be colored.
-     * @return Formatted message with ANSI color codes.
+     * Applies this ANSI color to the message and resets terminal formatting afterward.
      */
     public String format(String message) {
         return ansiCode + message + RESET;

@@ -28,9 +28,10 @@ public class TransactionIdempotencyService {
     private final TransactionPersistenceService transactionPersistenceService;
 
     /**
-     * Checks whether the transaction has already been processed.
+     * Treats an existing ID with matching account, type, and numeric amount as a
+     * duplicate. Different data for the same ID is an idempotency conflict.
      *
-     * @return true if the transaction ID already exists.
+     * @return {@code true} if the ID exists and the request should be skipped
      */
     public boolean checkExistingTransaction(TransactionRequest transactionRequest) {
 
@@ -65,7 +66,10 @@ public class TransactionIdempotencyService {
     }
 
     /**
-     * Handles duplicate transaction IDs detected during concurrent processing.
+     * Reloads the stored transaction after a concurrent insert violates the unique
+     * transaction ID constraint and applies the same duplicate and conflict rules
+     * as the initial lookup. Rethrows the original exception for other violations
+     * or if the stored transaction cannot be found.
      */
     public void handleConcurrentDuplicate(
             TransactionRequest transactionRequest,
@@ -103,9 +107,6 @@ public class TransactionIdempotencyService {
         }
     }
 
-    /**
-     * Checks whether both transactions contain the same business data.
-     */
     private boolean isSameTransaction(
             TransactionEntity existingTransaction,
             TransactionRequest transactionRequest) {
@@ -130,9 +131,6 @@ public class TransactionIdempotencyService {
         return sameAccount && sameType && sameAmount;
     }
 
-    /**
-     * Checks whether the exception was caused by a duplicate transaction ID.
-     */
     private boolean isDuplicateTransactionId(DataIntegrityViolationException exception) {
 
         Throwable cause = exception;

@@ -5,9 +5,6 @@ import java.time.format.DateTimeFormatter;
 
 import com.banking.producer.utils.enums.LogColor;
 
-/**
- * Utility class responsible for formatting transaction log blocks.
- */
 public final class LogFormatter {
 
     private static final int BLOCK_WIDTH = 60;
@@ -19,15 +16,7 @@ public final class LogFormatter {
     }
 
     /**
-     * Builds a transaction log block with a centered title and aligned fields.
-     *
-     * @param title Block title.
-     * @param titleColor Color of the title and separators.
-     * @param transactionId Transaction identifier.
-     * @param message Description of the operation.
-     * @param topic Kafka topic.
-     * @param additionalFields Additional formatted fields, in display order.
-     * @return Formatted transaction log block.
+     * Centers the log title and appends nonempty extra fields in the supplied order.
      */
     public static String formatBlock(
             String title,
@@ -59,11 +48,7 @@ public final class LogFormatter {
     }
 
     /**
-     * Formats a field with a white, aligned label and preserves its value color.
-     *
-     * @param name Field name.
-     * @param value Field value.
-     * @return Formatted log field.
+     * Aligns the field label and preserves any ANSI formatting in the value.
      */
     public static String formatField(String name, Object value) {
         return LogColor.WHITE.format(" %-15s:".formatted(name)) + " " + value;
