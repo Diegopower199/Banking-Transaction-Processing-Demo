@@ -8,7 +8,7 @@ Proyecto personal de formación desarrollado con el objetivo de comprender el fu
 
 Mediante una demostración de procesamiento de transacciones, se exploran la comunicación asíncrona entre aplicaciones, la idempotencia, el patrón Transactional Outbox y la generación de informes mediante Spring Batch.
 
-Este proyecto se desarrolló para adquirir una base técnica aplicable a un proyecto formativo de backend centrado en la simulación de un ecosistema de procesamiento de pagos con tarjeta, con el objetivo de conocer mejor el dominio de los medios de pago.
+Este aprendizaje sirve como base técnica para un proyecto formativo de backend centrado en la simulación de un ecosistema de procesamiento de pagos con tarjeta desde la perspectiva del emisor (Issuer), con el objetivo de profundizar en el dominio de los medios de pago.
 
 ## Tecnologías utilizadas
 

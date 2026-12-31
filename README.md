@@ -8,7 +8,7 @@ A personal learning project designed to explore how Apache Kafka works and how i
 
 The transaction processing demo covers asynchronous communication between applications, idempotency, the Transactional Outbox pattern, and report generation with Spring Batch.
 
-This project was developed to build a technical foundation for a backend learning project focused on simulating a card payment processing ecosystem, with the aim of gaining a better understanding of the payments domain.
+This learning experience provides a technical foundation for a backend learning project focused on simulating a card payment processing ecosystem from the issuer's perspective, with the aim of gaining a deeper understanding of the payments domain.
 
 ## Technologies Used
 
